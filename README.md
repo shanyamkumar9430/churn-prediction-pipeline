@@ -4,13 +4,23 @@ Predict whether a telecom customer will leave (**churn**) or stay, using a sciki
 
 ## What it does
 
-- Generates a synthetic dataset of 1,000 customers (fixed random seed, so results are repeatable)
+- Loads the **real Telco Customer Churn dataset** (7,043 customers, IBM public data — file: `data/telco_churn.csv`). 11 rows with a blank `TotalCharges` are dropped, leaving 7,032 rows, of which 1,869 customers churned (26.5%).
+- If the CSV is missing, it falls back to a synthetic dataset of 1,000 customers (fixed random seed, so results are repeatable) — the same code works for both.
 - Builds a `ColumnTransformer`: `StandardScaler` for numbers, `OneHotEncoder` for categories
 - Trains and compares **Logistic Regression** vs **Random Forest**
 - Prints accuracy, precision, and recall for each model
 - Predicts churn for a single customer from the command line
 
-> The data is synthetic, made to follow the same pattern as the well-known Telco churn problem (short tenure + month-to-month contract + high charges = more likely to churn). It is a pipeline demo, not a model trained on real customers.
+## Results (real Telco data, verified)
+
+```text
+Dataset: real Telco data
+Model                Accuracy   Precision  Recall
+LogisticRegression   0.78       0.62       0.48
+RandomForest         0.76       0.55       0.47
+```
+
+> Verified with scikit-learn 1.10.0. On the real data the accuracy is lower than on the old synthetic data (0.81) — real data is messier, which is normal. Recall is the weak point: the models only catch about half of the customers who actually leave.
 
 ## How to install
 
@@ -30,13 +40,18 @@ python main.py predict --tenure 6 --monthly-charges 85 --contract month-to-month
 Example output:
 
 ```
+Dataset: real Telco data
 Model                Accuracy   Precision  Recall
-LogisticRegression   0.81       0.80       0.74
-RandomForest         0.77       0.77       0.68
+LogisticRegression   0.78       0.62       0.48
+RandomForest         0.76       0.55       0.47
 Prediction: CHURN (likely to leave)
 ```
 
-> Exact numbers were verified with scikit-learn 1.10.0 and may vary slightly with your version. Here Logistic Regression is slightly ahead of Random Forest — on synthetic data the ranking can go either way, which is exactly why comparing models matters.
+> These are the real Telco data results (see "Results" above). Exact numbers may vary slightly with your scikit-learn version. Here Logistic Regression is slightly ahead of Random Forest — on real data the ranking can go either way, which is exactly why comparing models matters.
+
+## Dataset
+
+`data/telco_churn.csv` — the Telco Customer Churn dataset (IBM, public data, mirrored on GitHub). 7,043 rows, 21 columns. Only 5 features are used here: tenure, monthly charges, total charges, contract type, and internet service. The full file has more columns (payment method, online security, etc.) — adding them is a good next step.
 
 ## How to run the tests
 
