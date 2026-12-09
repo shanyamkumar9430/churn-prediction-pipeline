@@ -17,6 +17,8 @@ numbers are scaled, categories are one-hot encoded, then the
 classifier is trained. That is what a real ML pipeline does.
 """
 
+import os
+
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
@@ -30,6 +32,36 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 NUMERIC_FEATURES = ["tenure", "monthly_charges", "total_charges"]
 CATEGORICAL_FEATURES = ["contract", "internet_service"]
 ALL_FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
+
+# Real Telco Customer Churn data (IBM, public mirror on GitHub).
+# Same file name in the repo: data/telco_churn.csv
+REAL_DATA_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "data", "telco_churn.csv"
+)
+
+
+def load_real_data(csv_path=REAL_DATA_PATH):
+    """Load the real Telco churn CSV and map it to our columns.
+
+    The real file uses MonthlyCharges / TotalCharges / Contract /
+    InternetService / Churn (Yes/No). We rename them to the same
+    names the synthetic data uses, so the same pipeline works.
+    11 rows have a blank TotalCharges (tenure 0) — those are dropped.
+    """
+    raw = pd.read_csv(csv_path)
+    data = pd.DataFrame(
+        {
+            "tenure": raw["tenure"],
+            "monthly_charges": raw["MonthlyCharges"],
+            "total_charges": pd.to_numeric(raw["TotalCharges"], errors="coerce"),
+            "contract": raw["Contract"].str.lower(),
+            "internet_service": raw["InternetService"].replace(
+                {"No": "no internet", "Fiber optic": "fiber optic"}
+            ),
+            "churn": (raw["Churn"] == "Yes").astype(int),
+        }
+    )
+    return data.dropna().reset_index(drop=True)
 
 
 def generate_data(n=1000, random_state=42):
@@ -93,12 +125,24 @@ def evaluate(model, x_test, y_test):
     }
 
 
+def load_data():
+    """Use the real Telco data if data/telco_churn.csv exists,
+    otherwise fall back to the synthetic data.
+
+    Returns (dataframe, source_name) where source_name is
+    "real Telco data" or "synthetic data".
+    """
+    if os.path.exists(REAL_DATA_PATH):
+        return load_real_data(), "real Telco data"
+    return generate_data(), "synthetic data"
+
+
 def compare_models():
     """Train Logistic Regression and Random Forest, compare them.
 
-    Returns (results_dict, trained_models, x_test, y_test).
+    Returns (results_dict, trained_models, x_test, y_test, source_name).
     """
-    data = generate_data()
+    data, source = load_data()
     X = data[ALL_FEATURES]
     y = data["churn"]
     x_train, x_test, y_train, y_test = train_test_split(
@@ -116,7 +160,7 @@ def compare_models():
         model.fit(x_train, y_train)
         results[name] = evaluate(model, x_test, y_test)
         trained[name] = model
-    return results, trained, x_test, y_test
+    return results, trained, x_test, y_test, source
 
 
 def predict_churn(model, customer):

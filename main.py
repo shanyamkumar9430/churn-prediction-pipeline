@@ -24,8 +24,9 @@ def main():
                                 choices=["DSL", "fiber optic", "no internet"])
 
     args = parser.parse_args()
-    results, models, _x_test, _y_test = compare_models()
+    results, models, _x_test, _y_test, source = compare_models()
 
+    print(f"Dataset: {source}")
     print(f"{'Model':<20} {'Accuracy':<10} {'Precision':<10} {'Recall':<10}")
     for name, metrics in results.items():
         print(
